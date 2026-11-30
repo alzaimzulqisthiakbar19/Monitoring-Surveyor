@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Monitoring Survei Lapangan</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f4ef;--surface:#fff;--ink:#16302b;--muted:#5d6f6a;--line:#d5dcd3;--flag:#e0386b;--ok:#2f7d5b;--warn:#b7791f;--track:#e3e8e0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a18;--surface:#172523;--ink:#e6efe9;--muted:#93a7a0;--line:#2b3d39;--flag:#ff6b93;--ok:#5cc79a;--warn:#e3b04b;--track:#22332f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a18;--surface:#172523;--ink:#e6efe9;--muted:#93a7a0;--line:#2b3d39;--flag:#ff6b93;--ok:#5cc79a;--warn:#e3b04b;--track:#22332f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Instrument Sans",system-ui,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.35rem;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:1.05rem;margin:0}
+.sub{color:var(--muted);margin:0 0 20px}
+.src{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:24px}
+.src input[type=file]{flex:1;min-width:200px;font:inherit;color:var(--ink)}
+button{font:600 .95rem inherit;font-family:inherit;cursor:pointer;border-radius:8px;padding:9px 16px;border:1.5px solid var(--ink);background:transparent;color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+.lead .big{font-size:clamp(2.6rem,9vw,4.4rem);font-weight:700;letter-spacing:-.03em;line-height:1}
+.lead .big span{color:var(--muted);font-weight:500;font-size:.4em;letter-spacing:0}
+.bar{height:12px;background:var(--track);border-radius:6px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:6px}
+.bar.mid i{background:var(--warn)}.bar.low i{background:var(--flag)}
+.facts{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:14px;color:var(--muted)}
+.facts b{color:var(--ink);font-weight:600}
+.tools{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:30px 0 4px;flex-wrap:wrap}
+select{font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:8px;padding:8px 12px}
+.row{display:grid;grid-template-columns:1.3fr 2fr auto;gap:8px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.n{font-weight:600}.a{color:var(--muted);font-size:.88rem}
+.pct{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;min-width:7em}
+.tag{display:inline-block;font-size:.8rem;font-weight:600;padding:2px 10px;border-radius:999px;border:1.5px solid currentColor}
+.t-ok{color:var(--ok)}.t-mid{color:var(--warn)}.t-low{color:var(--flag)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{text-align:left;padding:10px 8px;border-top:1px solid var(--line);vertical-align:top;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--muted);font-size:.88rem}
+td.r,th.r{text-align:right}
+a{color:var(--flag)}
+.kd{padding:12px 0;border-top:1px solid var(--line)}
+.empty,.err{padding:12px 0;color:var(--muted)}.err{color:var(--flag)}
+.alert{border-left:4px solid var(--flag);background:var(--surface);padding:12px 16px;margin:20px 0 0;border-radius:0 8px 8px 0}.chart{width:100%;height:auto;margin-top:10px}.chart text{fill:var(--muted);font-size:11px;font-family:inherit}.lg{display:flex;gap:16px;color:var(--muted);font-size:.88rem;margin-top:6px}.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+@media (max-width:640px){.row{grid-template-columns:1fr auto}.row .bar{grid-column:1/-1;order:3}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Monitoring survei lapangan</h1>
+<p class="sub">Tampilan koordinator. Unggah CSV hasil form surveyor untuk melihat progres.</p>
+<div class="src">
+<input type="file" id="file" accept=".csv,.tsv,.txt" aria-label="Unggah file CSV">
+<button id="demo" type="button">Lihat contoh data</button>
+<button id="paste" type="button">Tempel laporan WhatsApp</button>
+<div id="pp" hidden style="flex-basis:100%"><textarea id="pt" rows="6" style="width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:10px" placeholder="Tempel semua pesan LAPORAN SURVEI di sini"></textarea><button id="pgo" type="button" style="margin-top:8px">Proses laporan</button> <span id="pm" class="a"></span></div>
+</div>
+<div id="view"><p class="empty">Belum ada data. Unggah CSV dengan kolom: Surveyor, Item Pekerjaan, Panjang Penanganan, Rencana Pengukuran, Realisasi Pengukuran, Kendala, Lampiran.</p></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=x=>String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>(Math.round(n*10)/10).toLocaleString("id-ID");
+let ROWS=[],filter="Semua";
+function pd(s){s=String(s||"");let y,mo,d,m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+if(m){y=+m[1];mo=+m[2];d=+m[3]}else if(m=s.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/)){const a=+m[1],b=+m[2];y=+m[3];if(b>12){mo=a;d=b}else{d=a;mo=b}}else return"";
+return y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
+const key=dt=>dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");
+const dl=k=>{const p=k.split("-");return p[2]+"/"+p[1]};
+function chart(dd){const W=640,H=220,L=44,B=26,T=10,w=(W-L-8)/dd.length,mx=Math.max(1,...dd.map(x=>Math.max(x.r,x.a))),y=v=>T+(H-T-B)*(1-v/mx);
+return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik rencana dan realisasi per hari"><line x1="${L}" y1="${y(0)}" x2="${W}" y2="${y(0)}" stroke="var(--line)"/><text x="${L-6}" y="${y(mx)+4}" text-anchor="end">${fmt(mx)}</text><text x="${L-6}" y="${y(0)}" text-anchor="end">0</text>${dd.map((x,i)=>{const cx=L+w*i+w/2,bw=Math.min(w*.55,48);return `<rect x="${cx-bw/2}" y="${y(x.a)}" width="${bw}" height="${y(0)-y(x.a)}" rx="3" fill="var(--ok)"/><line x1="${cx-bw/2-4}" x2="${cx+bw/2+4}" y1="${y(x.r)}" y2="${y(x.r)}" stroke="var(--flag)" stroke-width="3"/><text x="${cx}" y="${H-8}" text-anchor="middle">${dl(x.d)}</text>`}).join("")}</svg><div class="lg"><span><i class="sw" style="background:var(--ok)"></i>Realisasi (m)</span><span><i class="sw" style="background:var(--flag)"></i>Rencana (m)</span></div>`}
+function parse(t){
+const first=t.split(/\r?\n/)[0]||"";
+const d=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?";":first.includes("\t")?"\t":",";
+const out=[];let r=[],c="",q=false;
+for(let i=0;i<t.length;i++){const ch=t[i];
+if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+else if(ch==='"')q=true;
+else if(ch===d){r.push(c);c=""}
+else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(c);out.push(r);r=[];c=""}
+else c+=ch}
+if(c||r.length){r.push(c);out.push(r)}
+return out.filter(x=>x.some(v=>v.trim()))}
+function num(v){let s=String(v||"").replace(/[^\d.,-]/g,"");if(!s)return 0;
+if(s.includes(",")&&s.includes("."))s=s.replace(/\./g,"").replace(",",".");
+else if(s.includes(","))s=s.replace(",",".");
+else if(/\.\d{3}$/.test(s))s=s.replace(/\./g,"");
+return parseFloat(s)||0}
+function load(text){
+const t=parse(text);
+if(t.length<2){$("#view").innerHTML='<p class="err">File kosong atau hanya berisi judul kolom.</p>';return}
+const h=t[0].map(x=>x.toLowerCase().trim());
+const ix=k=>h.findIndex(x=>x.includes(k));
+const m={s:ix("surveyor"),i:ix("item"),p:ix("panjang"),r:ix("rencana"),a:ix("realisasi"),k:ix("kendala"),l:ix("lampiran"),t:h.findIndex(x=>/timestamp|cap waktu|tanggal/.test(x))};
+const miss=[["s","Surveyor"],["a","Realisasi Pengukuran"]].filter(x=>m[x[0]]<0).map(x=>x[1]);
+if(miss.length){$("#view").innerHTML='<p class="err">Kolom tidak ditemukan: '+esc(miss.join(", "))+'. Periksa judul kolom pada baris pertama.</p>';return}
+const g=(r,k)=>m[k]>=0?(r[m[k]]||"").trim():"";
+ROWS=t.slice(1).map(r=>({s:g(r,"s")||"(tanpa nama)",i:g(r,"i")||"(tanpa item)",p:num(g(r,"p")),r:num(g(r,"r")),a:num(g(r,"a")),k:g(r,"k"),l:g(r,"l"),t:g(r,"t"),d:pd(g(r,"t"))}));
+CUR=text;filter="Semua";render();
+try{if(!/Rina Marlina/.test(text))localStorage.setItem("survei-csv",text)}catch(e){}}
+function cls(p){return p>=100?"ok":p>=80?"mid":"low"}
+function lbl(p){return p>=100?"Sesuai rencana":p>=80?"Sedikit tertinggal":"Tertinggal"}
+function bar(p){return `<div class="bar ${cls(p)==="ok"?"":cls(p)}" role="progressbar" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.min(p,100)}%"></i></div>`}
+function agg(rows){
+const items=new Map();
+rows.forEach(x=>{const k=x.s+"\u0000"+x.i;const o=items.get(k)||{s:x.s,i:x.i,p:0,a:0};o.p=Math.max(o.p,x.p);o.a+=x.a;items.set(k,o)});
+return{items:[...items.values()],rencana:rows.reduce((a,x)=>a+x.r,0),real:rows.reduce((a,x)=>a+x.a,0)}}
+function render(){
+if(!ROWS.length)return;
+const all=agg(ROWS),P=all.items.reduce((a,x)=>a+x.p,0),pr=all.rencana?all.real/all.rencana*100:0,pp=P?all.real/P*100:0;
+const names=[...new Set(ROWS.map(x=>x.s))];
+const rows=filter==="Semua"?ROWS:ROWS.filter(x=>x.s===filter);
+const per=names.map(n=>{const rs=ROWS.filter(x=>x.s===n),a=agg(rs),p=a.items.reduce((s,x)=>s+x.p,0),last=rs[rs.length-1];
+return{n,a,p,pr:a.rencana?a.real/a.rencana*100:0,k:rs.filter(x=>x.k).length,last:last.t}}).filter(x=>filter==="Semua"||x.n===filter);
+const byItem=new Map();
+agg(rows).items.forEach(x=>{const o=byItem.get(x.i)||{i:x.i,p:0,a:0};o.p+=x.p;o.a+=x.a;byItem.set(x.i,o)});
+const kd=rows.filter(x=>x.k||x.l);
+const hasD=ROWS.some(x=>x.d),today=key(new Date());
+const days=[...new Set(rows.filter(x=>x.d).map(x=>x.d))].sort();
+const dayData=days.map(d=>{const rs=rows.filter(x=>x.d===d);return{d,r:rs.reduce((a,x)=>a+x.r,0),a:rs.reduce((a,x)=>a+x.a,0),n:new Set(rs.map(x=>x.s)).size,k:rs.filter(x=>x.k).length}});
+const absent=hasD?names.filter(n=>!ROWS.some(x=>x.s===n&&x.d===today)):[];
+$("#view").innerHTML=`
+<section class="lead"><div class="big">${Math.round(pr)}%<span> realisasi terhadap rencana</span></div>${bar(pr)}
+<div class="facts"><span>Realisasi: <b>${fmt(all.real)} m</b></span><span>Rencana: <b>${fmt(all.rencana)} m</b></span><span>Panjang penanganan: <b>${fmt(P)} m</b> (${Math.round(pp)}% terukur)</span><span>Surveyor: <b>${names.length}</b></span><span>Laporan berkendala: <b>${ROWS.filter(x=>x.k).length}</b></span></div></section>
+${hasD?(absent.length?`<div class="alert"><b>Belum mengisi hari ini (${dl(today)}):</b> ${absent.map(esc).join(", ")}</div>`:`<p class="a" style="margin-top:20px">Semua surveyor sudah mengisi hari ini.</p>`):`<p class="a" style="margin-top:20px">Tambahkan kolom Timestamp atau Tanggal untuk melihat peringatan dan tren harian.</p>`}
+${dayData.length?`<div class="tools"><h2>Tren harian</h2></div>${chart(dayData)}`:""}
+<div class="tools"><h2>Progres per surveyor</h2><select id="f" aria-label="Filter surveyor">${["Semua",...names].map(o=>`<option${o===filter?" selected":""}>${esc(o)}</option>`).join("")}</select></div>
+<div>${per.map(s=>`<div class="row"><div><div class="n">${esc(s.n)}</div><div class="a">${s.a.items.length} item${s.last?" · isian terakhir "+esc(s.last):""}${s.k?" · "+s.k+" kendala":""}</div></div>${bar(s.pr)}<div class="pct">${fmt(s.a.real)} / ${fmt(s.a.rencana)} m<br><span class="tag t-${cls(s.pr)}">${lbl(s.pr)} ${Math.round(s.pr)}%</span></div></div>`).join("")}</div>
+${dayData.length?`<div class="tools"><h2>Rekap harian</h2></div><div class="scroll"><table><thead><tr><th>Tanggal</th><th class="r">Rencana (m)</th><th class="r">Realisasi (m)</th><th class="r">Capaian</th><th class="r">Surveyor mengisi</th><th class="r">Kendala</th></tr></thead><tbody>${[...dayData].reverse().map(x=>`<tr><td>${dl(x.d)}</td><td class="r">${fmt(x.r)}</td><td class="r">${fmt(x.a)}</td><td class="r">${x.r?Math.round(x.a/x.r*100)+"%":"-"}</td><td class="r">${x.n}</td><td class="r">${x.k}</td></tr>`).join("")}</tbody></table></div>`:""}
+<div class="tools"><h2>Progres per item pekerjaan</h2></div>
+<div class="scroll"><table><thead><tr><th>Item pekerjaan</th><th class="r">Panjang penanganan (m)</th><th class="r">Realisasi (m)</th><th class="r">Terukur</th></tr></thead><tbody>${[...byItem.values()].map(x=>{const p=x.p?x.a/x.p*100:0;return`<tr><td>${esc(x.i)}</td><td class="r">${fmt(x.p)}</td><td class="r">${fmt(x.a)}</td><td class="r">${x.p?Math.round(p)+"%":"-"}</td></tr>`}).join("")}</tbody></table></div>
+<div class="tools"><h2>Kendala dan lampiran</h2></div>
+${kd.length?kd.map(x=>`<div class="kd"><div class="n">${esc(x.s)} <span class="a">· ${esc(x.i)}${x.t?" · "+esc(x.t):""}</span></div>${x.k?`<div>${esc(x.k)}</div>`:""}${/^https:\/\//.test(x.l)?`<a href="${esc(x.l)}" target="_blank" rel="noopener">Buka lampiran</a>`:x.l?`<div class="a">Lampiran: ${esc(x.l)}</div>`:""}</div>`).join(""):'<p class="empty">Tidak ada kendala atau lampiran.</p>'}`;
+$("#f").onchange=e=>{filter=e.target.value;render()};
+}
+let CUR="";
+const HDR="Timestamp,Surveyor,Item Pekerjaan,Panjang Penanganan,Rencana Pengukuran,Realisasi Pengukuran,Kendala,Lampiran";
+const qt=v=>'"'+String(v).replace(/"/g,'""')+'"';
+$("#paste").onclick=()=>{const p=$("#pp");p.hidden=!p.hidden};
+$("#pgo").onclick=()=>{
+const blocks=$("#pt").value.split(/LAPORAN SURVEI/i).slice(1),lines=[];
+const dash=v=>!v||v==="-"?"":v;
+blocks.forEach(b=>{const o={};b.split(/\r?\n/).forEach(l=>{const m=l.match(/^\s*([^:]{2,30}):\s*(.*)$/);if(m)o[m[1].toLowerCase().trim()]=m[2].trim()});
+if(!o.surveyor||o.realisasi===undefined)return;
+lines.push([o.tanggal||"",o.surveyor,o.item||"",o["panjang penanganan"]||"",o.rencana||"",o.realisasi,dash(o.kendala),dash(o.lampiran)].map(qt).join(","))});
+if(!lines.length){$("#pm").textContent="Tidak ada laporan yang terbaca. Pastikan pesan diawali LAPORAN SURVEI.";return}
+const base=CUR||HDR,fresh=lines.filter(l=>!base.includes(l));
+if(!fresh.length){$("#pm").textContent="Semua laporan sudah pernah diproses.";return}
+load(base+"\n"+fresh.join("\n"));
+$("#pm").textContent=fresh.length+" laporan ditambahkan"+(lines.length>fresh.length?", "+(lines.length-fresh.length)+" duplikat dilewati":"")+".";$("#pt").value=""};
+$("#file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>load(String(r.result).replace(/^\uFEFF/,""));r.readAsText(f)};
+$("#demo").onclick=()=>load(`Surveyor,Item Pekerjaan,Panjang Penanganan,Rencana Pengukuran,Realisasi Pengukuran,Kendala,Lampiran
+Rina Marlina,Jl. Teuku Umar Seg. 1,1200,400,400,,
+Rina Marlina,Jl. Teuku Umar Seg. 1,1200,400,380,Pohon tumbang menutup bahu jalan,https://example.com/foto1
+Rina Marlina,Jl. Teuku Umar Seg. 2,900,300,300,,
+Budi Santoso,Jl. Sultan Iskandar Muda,2000,500,500,,
+Budi Santoso,Jl. Sultan Iskandar Muda,2000,500,320,Sinyal GNSS lemah dan hujan,https://example.com/foto2
+Dewi Anggraini,Jl. Syiah Kuala Seg. 1,1500,500,500,,
+Dewi Anggraini,Jl. Syiah Kuala Seg. 1,1500,500,520,,
+Dewi Anggraini,Jl. Syiah Kuala Seg. 1,1500,500,480,,
+Fajar Nugroho,Jl. Meuraxa Seg. 3,1800,450,200,Akses terputus karena banjir,https://example.com/foto3
+Fajar Nugroho,Jl. Meuraxa Seg. 3,1800,450,150,Banjir belum surut,`);
+$("#demo").onclick=()=>{const D=n=>{const dt=new Date();dt.setDate(dt.getDate()-n);return String(dt.getDate()).padStart(2,"0")+"/"+String(dt.getMonth()+1).padStart(2,"0")+"/"+dt.getFullYear()+" 16:30:00"};
+const R=[[3,"Rina Marlina","Jl. Teuku Umar Seg. 1",1200,400,400,""],[3,"Budi Santoso","Jl. Sultan Iskandar Muda",2000,500,500,""],[3,"Dewi Anggraini","Jl. Syiah Kuala Seg. 1",1500,500,500,""],[3,"Fajar Nugroho","Jl. Meuraxa Seg. 3",1800,450,300,""],
+[2,"Rina Marlina","Jl. Teuku Umar Seg. 1",1200,400,380,"Pohon tumbang menutup bahu jalan"],[2,"Budi Santoso","Jl. Sultan Iskandar Muda",2000,500,420,""],[2,"Dewi Anggraini","Jl. Syiah Kuala Seg. 1",1500,500,520,""],[2,"Fajar Nugroho","Jl. Meuraxa Seg. 3",1800,450,200,"Akses terputus karena banjir"],
+[1,"Rina Marlina","Jl. Teuku Umar Seg. 2",900,300,300,""],[1,"Budi Santoso","Jl. Sultan Iskandar Muda",2000,500,320,"Sinyal GNSS lemah dan hujan"],[1,"Dewi Anggraini","Jl. Syiah Kuala Seg. 1",1500,500,480,""],[1,"Fajar Nugroho","Jl. Meuraxa Seg. 3",1800,450,150,"Banjir belum surut"],
+[0,"Rina Marlina","Jl. Teuku Umar Seg. 2",900,300,280,""],[0,"Dewi Anggraini","Jl. Syiah Kuala Seg. 1",1500,500,510,""]];
+load("Timestamp,Surveyor,Item Pekerjaan,Panjang Penanganan,Rencana Pengukuran,Realisasi Pengukuran,Kendala,Lampiran\n"+R.map(r=>[D(r[0]),r[1],r[2],r[3],r[4],r[5],r[6],""].join(",")).join("\n"))};
+try{const s=localStorage.getItem("survei-csv");if(s&&/Rina Marlina/.test(s)&&/Fajar Nugroho/.test(s)){localStorage.removeItem("survei-csv")}else if(s)load(s)}catch(e){}
+</script>
+</body>
+</html>
